@@ -33,6 +33,10 @@ val hmac_sha256_hex : key:string -> msg:string -> string
 val timing_safe_equal_hex : string -> string -> bool
 (** Constant-time equality; [false] if lengths differ or are 0. *)
 
+val random_hex : int -> string
+(** [random_hex n]: [n] cryptographically random bytes ([crypto.randomBytes]),
+    hex-encoded (so [2n] characters). For session ids, OAuth state, tokens. *)
+
 (** {2 Process & environment} *)
 
 val process_obj : unit -> Js.Unsafe.any
@@ -63,8 +67,12 @@ val file_mtime_ms : string -> float
 val mkdir_p : string -> unit
 val read_file_utf8 : string -> string option
 val read_file_buffer : string -> Js.Unsafe.any option
-val write_file_atomic_utf8 : string -> string -> unit
-(** Write to [p ^ ".tmp"], then rename; creates parent directories. *)
+val write_file_atomic_utf8 : ?mode:int -> string -> string -> unit
+(** Write to [p ^ ".tmp"], then rename; creates parent directories. With
+    [mode] (e.g. [0o600] for files holding secrets) the file gets exactly that
+    permission before it is renamed into place. *)
+
+val chmod : string -> int -> unit
 
 val write_file_atomic_bytes : string -> Js.Unsafe.any -> unit
 val unlink_if_exists : string -> unit

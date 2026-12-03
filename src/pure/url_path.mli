@@ -21,3 +21,25 @@ val static_rel_path : ?index:string -> string -> string option
     ["/"] -> [index] (default ["index.html"]); leading ["/"] and ["./"] are
     stripped and backslashes become slashes. [None] (forbidden) if the path
     contains [".."] or NUL. No percent-decoding is done. *)
+
+(** {2 Query strings and form encoding} *)
+
+val percent_encode : string -> string
+(** Percent-encode every byte outside [[A-Za-z0-9-_.~]] (RFC 3986 unreserved),
+    so the result is safe as a query-string or form key/value. *)
+
+val percent_decode : ?plus_as_space:bool -> string -> string
+(** Decode [%XX] escapes (and ['+'] as a space unless [plus_as_space] is
+    false). Malformed escapes are kept literally. *)
+
+val form_encode : (string * string) list -> string
+(** [form_encode [("a","1 2"); ("b","x&y")]] is ["a=1%202&b=x%26y"]. *)
+
+val query_string : string -> string
+(** The part of a URL after ['?'] and before ['#'] ([""] if none). *)
+
+val parse_query : string -> (string * string) list
+(** Decode an [a=1&b=2] query string (order kept; keys without ['='] map to [""]). *)
+
+val query_param : string -> string -> string option
+(** [query_param "/cb?code=x&state=y" "state"] is [Some "y"] (first match). *)

@@ -47,8 +47,20 @@ val send_text : ?cache_control:string -> res -> int -> string -> string -> unit
 val send_buffer : ?cache_control:string -> res -> int -> string -> Js.Unsafe.any -> unit
 (** Send a Node [Buffer]; default [no-store]. *)
 
+val send_redirect :
+  ?extra_headers:(string * string) list -> res -> ?status:int -> string -> unit
+(** [send_redirect res location]: a 302 (or [status]) with [Location],
+    [Cache-Control: no-store] and an empty body. *)
+
+val read_body_limited :
+  ?max_bytes:int -> req -> ((string, [ `Too_large ]) result -> unit) -> unit
+(** Accumulate the request body (decoded as UTF-8 once, at the end, so
+    multi-byte characters split across chunks survive). [Error `Too_large]
+    as soon as it exceeds [max_bytes] (default 10 MiB); the rest is ignored. *)
+
 val read_body : req -> (string -> unit) -> unit
-(** Accumulate the UTF-8 request body. *)
+(** {!read_body_limited} with the default limit; the callback is not called
+    for an oversized body. *)
 
 val create_server : (req -> res -> unit) -> server
 val listen : server -> host:string -> port:int -> (unit -> unit) -> unit

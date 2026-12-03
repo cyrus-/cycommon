@@ -90,26 +90,53 @@ let send_buffer ?(cache_control = "no-store") res status content_type buf =
   write_head res status [ ("Content-Type", content_type); ("Cache-Control", cache_control) ];
   end_with res buf
 
-let read_body (req : req) (cb : string -> unit) =
-  let chunks : string list ref = ref [] in
+let send_redirect ?(extra_headers = []) (res : res) ?(status = 302) (location : string) =
+  write_head res status
+    ([ ("Location", location); ("Cache-Control", "no-store"); ("Content-Length", "0") ]
+    @ extra_headers);
+  end_with res (Jsu.any_of_string "")
+
+(* Collect raw Buffers and decode once at the end, so a multi-byte UTF-8
+   character split across two chunks is not mangled. *)
+let read_body_limited ?(max_bytes = 10 * 1024 * 1024) (req : req)
+    (cb : (string, [ `Too_large ]) result -> unit) =
+  let chunks : Js.Unsafe.any list ref = ref [] in
+  let size = ref 0 in
+  let over = ref false in
   ignore
     (Js.Unsafe.meth_call req "on"
        [|
          Jsu.any_of_string "data";
          Js.Unsafe.inject
-           (Js.wrap_callback (fun chunk ->
-                let s : Js.js_string Js.t =
-                  Js.Unsafe.meth_call chunk "toString" [| Jsu.any_of_string "utf8" |]
-                in
-                chunks := Js.to_string s :: !chunks));
+           (Js.wrap_callback (fun (chunk : Js.Unsafe.any) ->
+                if not !over then (
+                  size := !size + (Js.Unsafe.get chunk (Js.string "length") : int);
+                  if !size > max_bytes then (
+                    over := true;
+                    chunks := [];
+                    cb (Error `Too_large))
+                  else chunks := chunk :: !chunks)));
        |]);
   ignore
     (Js.Unsafe.meth_call req "on"
        [|
          Jsu.any_of_string "end";
          Js.Unsafe.inject
-           (Js.wrap_callback (fun () -> cb (String.concat "" (List.rev !chunks))));
+           (Js.wrap_callback (fun () ->
+                if not !over then
+                  let buffer = Js.Unsafe.get Js.Unsafe.global (Js.string "Buffer") in
+                  let all =
+                    Js.Unsafe.meth_call buffer "concat"
+                      [| Js.Unsafe.inject (Js.array (Array.of_list (List.rev !chunks))) |]
+                  in
+                  let s : Js.js_string Js.t =
+                    Js.Unsafe.meth_call all "toString" [| Jsu.any_of_string "utf8" |]
+                  in
+                  cb (Ok (Js.to_string s))));
        |])
+
+let read_body (req : req) (cb : string -> unit) =
+  read_body_limited req (function Ok s -> cb s | Error `Too_large -> ())
 
 let create_server (handler : req -> res -> unit) : server =
   Js.Unsafe.meth_call (Node_ffi.http_mod ()) "createServer"

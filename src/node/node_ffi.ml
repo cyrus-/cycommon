@@ -53,6 +53,10 @@ let timing_safe_equal_hex (a : string) (b : string) : bool =
         (Js.Unsafe.meth_call (crypto_mod ()) "timingSafeEqual" [| ba; bb |])
     with _ -> false
 
+let random_hex (n_bytes : int) : string =
+  let buf = Js.Unsafe.meth_call (crypto_mod ()) "randomBytes" [| Js.Unsafe.inject n_bytes |] in
+  Js.to_string (Js.Unsafe.meth_call buf "toString" [| Js.Unsafe.inject (Js.string "hex") |])
+
 let process_obj () = Js.Unsafe.get Js.Unsafe.global (Js.string "process")
 
 let env_opt (name : string) : string option =
@@ -128,16 +132,27 @@ let read_file_buffer (p : string) : Js.Unsafe.any option =
          [| Js.Unsafe.inject (Js.string p) |])
   with _ -> None
 
-let write_file_atomic_utf8 (p : string) (content : string) =
+let chmod (p : string) (mode : int) =
+  ignore
+    (Js.Unsafe.meth_call (fs_mod ()) "chmodSync"
+       [| Js.Unsafe.inject (Js.string p); Js.Unsafe.inject mode |])
+
+let write_file_atomic_utf8 ?mode (p : string) (content : string) =
   mkdir_p (path_dirname p);
   let tmp = p ^ ".tmp" in
+  let opts =
+    match mode with
+    | None -> Js.Unsafe.inject (Js.string "utf8")
+    | Some m ->
+        Js.Unsafe.inject
+          (Js.Unsafe.obj
+             [| ("encoding", Js.Unsafe.inject (Js.string "utf8")); ("mode", Js.Unsafe.inject m) |])
+  in
   ignore
     (Js.Unsafe.meth_call (fs_mod ()) "writeFileSync"
-       [|
-         Js.Unsafe.inject (Js.string tmp);
-         Js.Unsafe.inject (Js.string content);
-         Js.Unsafe.inject (Js.string "utf8");
-       |]);
+       [| Js.Unsafe.inject (Js.string tmp); Js.Unsafe.inject (Js.string content); opts |]);
+  (* [mode] only applies when the file is created; a stale .tmp keeps its old mode *)
+  (match mode with Some m -> chmod tmp m | None -> ());
   ignore
     (Js.Unsafe.meth_call (fs_mod ()) "renameSync"
        [| Js.Unsafe.inject (Js.string tmp); Js.Unsafe.inject (Js.string p) |])

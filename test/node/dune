@@ -1,0 +1,8 @@
+; Runs under node (js_of_ocaml): exercises the Node bindings that the pure
+; alcotest suite cannot reach.
+(test
+ (name test_node)
+ (modes js)
+ (libraries cycommon.node cycommon.js js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx)))

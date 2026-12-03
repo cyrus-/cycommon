@@ -142,6 +142,26 @@ let test_build_version () =
   Alcotest.(check bool) "initial then change" true (Build_version.observe t "v2" = `Changed);
   check_s "loaded unchanged after change" "v1" (Build_version.loaded t)
 
+
+let test_query () =
+  check_s "encode" "a%20b%26c%3D%2F~_.-" (Url_path.percent_encode "a b&c=/~_.-");
+  check_s "encode utf8" "%C3%A9" (Url_path.percent_encode "\xc3\xa9");
+  check_s "decode" "a b&c" (Url_path.percent_decode "a+b%26c");
+  check_s "decode no plus" "a+b" (Url_path.percent_decode ~plus_as_space:false "a+b");
+  check_s "decode malformed" "100%" (Url_path.percent_decode "100%");
+  check_s "decode malformed 2" "%zz" (Url_path.percent_decode "%zz");
+  check_s "decode trailing" "x%4" (Url_path.percent_decode "x%4");
+  check_s "form" "scope=read%3Aorg%20public_repo&x=" (Url_path.form_encode [ ("scope", "read:org public_repo"); ("x", "") ]);
+  check_s "qs" "code=1&state=2" (Url_path.query_string "/cb?code=1&state=2#frag");
+  check_s "no qs" "" (Url_path.query_string "/cb");
+  check_so "param" (Some "2") (Url_path.query_param "/cb?code=1&state=2" "state");
+  check_so "param decoded" (Some "a b") (Url_path.query_param "/x?q=a%20b" "q");
+  check_so "missing" None (Url_path.query_param "/x?q=1" "r");
+  check_so "flag" (Some "") (Url_path.query_param "/x?flag&q=1" "flag");
+  Alcotest.(check (list (pair string string))) "roundtrip"
+    [ ("k 1", "v&=?"); ("e", "\xc3\xa9") ]
+    (Url_path.parse_query (Url_path.form_encode [ ("k 1", "v&=?"); ("e", "\xc3\xa9") ]))
+
 let () =
   Alcotest.run "cycommon"
     [
@@ -152,7 +172,7 @@ let () =
           Alcotest.test_case "set_cookie" `Quick test_cookie_set;
         ] );
       ("rate_limiter", [ Alcotest.test_case "window" `Quick test_rate_limiter ]);
-      ("url_path", [ Alcotest.test_case "paths" `Quick test_url_path ]);
+      ("url_path", [ Alcotest.test_case "paths" `Quick test_url_path; Alcotest.test_case "query" `Quick test_query ]);
       ("list_splice", [ Alcotest.test_case "splice" `Quick test_list_splice ]);
       ("build_version", [ Alcotest.test_case "observe" `Quick test_build_version ]);
     ]

@@ -15,7 +15,7 @@ submodule (no opam release).
 | `cycommon.pure` | anywhere (no JS) | `Mime`, `Cookie`, `Rate_limiter`, `Url_path`, `List_splice`, `Build_version` |
 | `cycommon.js` | browser + Node | `Jsu` (globals, JSON, promises, timers, console) |
 | `cycommon.automerge` | browser + Node | `Cycommon_automerge` (Repo, handles, change, text/list updates) |
-| `cycommon.node` | Node | `Node_ffi`, `Http`, `Static`, `Auth`, `Sync_server` |
+| `cycommon.node` | Node | `Node_ffi`, `Http`, `Http_client`, `Static`, `Auth`, `Sync_server` |
 | `cycommon.web` | browser | `Html`, `Fetch`, `App_base`, `Service_worker`, `Live_reload` |
 
 Every module has an `.mli` with doc comments; read those for exact signatures.
@@ -25,7 +25,7 @@ Summary:
   - `Mime.of_path : string -> string`
   - `Cookie.find : header -> name -> string option`, `Cookie.set_cookie ?http_only ?same_site ?path ?max_age ?secure ~name value`, `Cookie.clear_cookie`
   - `Rate_limiter.{create ?max_failures ?window_ms (), is_limited t ~now key, record_failure t ~now key, reset t key}` (fixed window from first failure; default 8 per 15 min)
-  - `Url_path.{strip_query, normalize_prefix, cookie_path ~prefix, join_prefix ~prefix p, static_rel_path ?index p}`
+  - `Url_path.{strip_query, normalize_prefix, cookie_path ~prefix, join_prefix ~prefix p, static_rel_path ?index p}`, plus query strings: `percent_encode`, `percent_decode`, `form_encode`, `query_string`, `parse_query`, `query_param url name`
   - `List_splice.{compute ?equal cur next, apply}`: the minimal single splice between two arrays
   - `Build_version.{create ?initial (), observe t v -> [`Baseline | `Changed | `Unchanged], loaded}`
 - **`Cycommon_js.Jsu`**: `global_opt`, `is_present`, `get_string_opt`, `json_stringify`, `json_parse`, `error_message`, `promise_then p ~on_ok ~on_err`, `now_ms`, `set_timeout`/`clear_timeout`/`set_interval`/`clear_interval`, `console_log`/`console_warn`/`console_error`.
@@ -36,8 +36,9 @@ Summary:
   - `change h (fun d -> ...)`; inside a change: `update_text d path s` (character-level), `splice_string_list arr next` (minimal list splice so concurrent inserts merge)
   - browser only: `init_browser_wasm ?wasm_url ~on_ready ~on_err ()`, `create_browser_idb_storage db_name`, `create_browser_ws_adapter ws_url`
 - **`Cycommon_node`**
-  - `Node_ffi`: env (`env_opt`, `env_default`, `env_int`), files (`read_file_utf8`, `write_file_atomic_utf8`, `mkdir_p`, `list_files_recursive`, ...), paths, crypto (`sha256_hex`, `hmac_sha256_hex`, `timing_safe_equal_hex`), `exec_file`, `watch_dir` (chokidar), signals, `log_info`/`log_err` with `log_tag : string ref`, NodeFS/WS adapter constructors. `deps_global : string ref` (default `"CycommonNodeDeps"`).
-  - `Http`: `create_server`, `listen`, `method_`, `pathname`, `header`, `client_ip`, `is_loopback`, `forwarded_prefix` (trusted `X-Forwarded-Prefix`), `is_https`, `send_json ?extra_headers`, `send_text`, `send_buffer`, `read_body`. Repeated header names (several `Set-Cookie`) are supported.
+  - `Node_ffi`: env (`env_opt`, `env_default`, `env_int`), files (`read_file_utf8`, `write_file_atomic_utf8 ?mode`, `chmod`, `mkdir_p`, `list_files_recursive`, ...), paths, crypto (`sha256_hex`, `hmac_sha256_hex`, `timing_safe_equal_hex`, `random_hex`), `exec_file`, `watch_dir` (chokidar), signals, `log_info`/`log_err` with `log_tag : string ref`, NodeFS/WS adapter constructors. `deps_global : string ref` (default `"CycommonNodeDeps"`).
+  - `Http`: `create_server`, `listen`, `method_`, `pathname`, `header`, `client_ip`, `is_loopback`, `forwarded_prefix` (trusted `X-Forwarded-Prefix`), `is_https`, `send_json ?extra_headers`, `send_text`, `send_buffer`, `send_redirect`, `read_body` / `read_body_limited ?max_bytes` (UTF-8 decoded once, so split multi-byte characters survive). Repeated header names (several `Set-Cookie`) are supported.
+  - `Http_client.request ?method_ ?headers ?body ?timeout_ms url cb`: outgoing requests via Node's global `fetch` (`{status; headers; body}` for any status, incl. 304)
   - `Static.serve ?index ~app_dir req res` (GET/HEAD, traversal-safe) and `Static.build_version ~app_dir files`
   - `Auth`: `create ?cookie_name ?session_label ?force_secure_cookie ?max_age ?max_failures ?window_ms ~token ()`, `enabled`, `is_authorized t req` (cookie or `Bearer`), `handle_login`, `handle_logout`, `send_unauthorized`. Empty token = auth off.
   - `Sync_server`: `create ~storage_dir`, `repo`, `client_count`, `attach t server ~path ~is_authorized` (WebSocket upgrade gated by auth)
@@ -152,6 +153,9 @@ then add e.g. `cycommon.node` / `cycommon.web` to a dune stanza's
 opam exec --switch=hazel-jsoo6 -- dune build
 opam exec --switch=hazel-jsoo6 -- dune runtest
 ```
+
+`dune runtest` runs the alcotest suite for `cycommon.pure` (`test/`) and a
+small js_of_ocaml suite under `node` for the Node bindings (`test/node/`).
 
 Requires OCaml >= 5.1, dune >= 3.16, js_of_ocaml (+ppx) 6.x, yojson,
 alcotest (tests).
