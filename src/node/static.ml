@@ -27,5 +27,5 @@ let build_version ~app_dir (files : string list) : string =
   String.concat "-"
     (List.map
        (fun f ->
-         string_of_int (int_of_float (Node_ffi.file_mtime_ms (Node_ffi.path_join [ app_dir; f ]))))
+         Printf.sprintf "%.0f" (Node_ffi.file_mtime_ms (Node_ffi.path_join [ app_dir; f ])))
        files)
