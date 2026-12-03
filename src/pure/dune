@@ -1,0 +1,3 @@
+(library
+ (name cycommon_pure)
+ (public_name cycommon.pure))

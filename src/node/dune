@@ -1,0 +1,6 @@
+(library
+ (name cycommon_node)
+ (public_name cycommon.node)
+ (libraries cycommon.pure cycommon.js cycommon.automerge js_of_ocaml yojson)
+ (preprocess
+  (pps js_of_ocaml-ppx)))

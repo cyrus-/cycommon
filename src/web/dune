@@ -1,0 +1,6 @@
+(library
+ (name cycommon_web)
+ (public_name cycommon.web)
+ (libraries cycommon.pure cycommon.js js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx)))
