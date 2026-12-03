@@ -16,6 +16,14 @@ let create ~storage_dir =
 let repo t = t.repo
 let client_count t = Node_ffi.wss_client_count t.wss
 
+let on_connection t (f : Http.req -> Js.Unsafe.any -> unit) =
+  ignore
+    (Js.Unsafe.meth_call t.wss "on"
+       [|
+         Js.Unsafe.inject (Js.string "connection");
+         Js.Unsafe.inject (Js.wrap_callback (fun ws req -> f req ws));
+       |])
+
 let path_matches ~path url =
   let pl = String.length path in
   url = path || (String.length url > pl && String.sub url 0 (pl + 1) = path ^ "?")

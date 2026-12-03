@@ -41,7 +41,7 @@ Summary:
   - `Http_client.request ?method_ ?headers ?body ?timeout_ms url cb`: outgoing requests via Node's global `fetch` (`{status; headers; body}` for any status, incl. 304)
   - `Static.serve ?index ~app_dir req res` (GET/HEAD, traversal-safe) and `Static.build_version ~app_dir files`
   - `Auth`: `create ?cookie_name ?session_label ?force_secure_cookie ?max_age ?max_failures ?window_ms ~token ()`, `enabled`, `is_authorized t req` (cookie or `Bearer`), `handle_login`, `handle_logout`, `send_unauthorized`. Empty token = auth off.
-  - `Sync_server`: `create ~storage_dir`, `repo`, `client_count`, `attach t server ~path ~is_authorized` (WebSocket upgrade gated by auth)
+  - `Sync_server`: `create ~storage_dir`, `repo`, `client_count`, `attach t server ~path ~is_authorized` (WebSocket upgrade gated by auth), `on_connection t f` (e.g. to close a session's sockets when it ends)
 - **`Cycommon_web`**
   - `Html`: `div`, `span`, `btn`, `text`, `append`, `set_attr`, `svg_icon`, `clear_children`, textarea caret helpers, `download_text_file`, `trigger_file_upload`, `copy_to_clipboard`, ...
   - `Fetch.text ?method_ ?body ?headers url cb` (`cb (Ok (status, body))` for any status)

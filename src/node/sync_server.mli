@@ -10,6 +10,11 @@ val create : storage_dir:string -> t
 val repo : t -> Cycommon_automerge.repo
 val client_count : t -> int
 
+val on_connection : t -> (Http.req -> Js_of_ocaml.Js.Unsafe.any -> unit) -> unit
+(** Called for each accepted WebSocket ([ws] from the "ws" package) with the
+    upgrade request, e.g. to remember which session opened it so it can be
+    closed ([ws.close()]) when that session ends. *)
+
 val attach : t -> Http.server -> path:string -> is_authorized:(Http.req -> bool) -> unit
 (** Handle HTTP upgrades whose URL is [path] (optionally with a query string),
     after checking [is_authorized] (401 and close otherwise). Upgrades to any
